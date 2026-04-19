@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CMMS · Mantenimiento 5.0 — Agente Mecánico · iAGRI</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Exo 2',sans-serif;background:#0f0800;color:#f0dfc0;}
+.mono{font-family:'JetBrains Mono',monospace;}
+:root{
+  --bg:#0f0800;--bg2:#1a1000;--bg3:#221500;
+  --o:#f97316;--o2:#fb923c;--o3:rgba(249,115,22,.15);
+  --green:#22c55e;--red:#ef4444;--blue:#3b82f6;--amber:#fbbf24;--teal:#14b8a6;
+  --border:rgba(249,115,22,.15);--border2:rgba(255,255,255,.06);
+  --muted:#6b4a1a;--text:#f0dfc0;
+}
+.sb{width:242px;min-height:100vh;background:linear-gradient(180deg,#0a0500,#100900 60%,#180d02);position:fixed;top:0;left:0;z-index:40;display:flex;flex-direction:column;border-right:1px solid var(--border);}
+.main{margin-left:242px;min-height:100vh;}
+.topbar{background:rgba(15,8,0,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:8px 22px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;}
+.card{background:var(--bg2);border-radius:12px;border:1px solid var(--border2);padding:16px;}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap;}
+.b-ok{background:rgba(34,197,94,.1);color:#22c55e;border:1px solid rgba(34,197,94,.25);}
+.b-warn{background:rgba(251,191,36,.1);color:#fbbf24;border:1px solid rgba(251,191,36,.25);}
+.b-crit{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.25);}
+.b-o{background:rgba(249,115,22,.12);color:#f97316;border:1px solid rgba(249,115,22,.25);}
+.b-blue{background:rgba(59,130,246,.1);color:#3b82f6;border:1px solid rgba(59,130,246,.2);}
+.b-gray{background:rgba(107,74,26,.1);color:#6b4a1a;border:1px solid rgba(107,74,26,.2);}
+.btn{border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.15s;font-family:inherit;}
+.btn-o{background:linear-gradient(90deg,#c2410c,#f97316);color:#fff;}
+.btn-g{background:linear-gradient(90deg,#15803d,#22c55e);color:#030f09;}
+.btn-out{background:transparent;color:#f97316;border:1.5px solid rgba(249,115,22,.4);}
+.btn-r{background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.28);}
+.btn-sm{padding:4px 10px;font-size:10px;border-radius:6px;}
+input,select,textarea{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.07);border-radius:8px;padding:7px 11px;font-size:12px;width:100%;outline:none;transition:.2s;color:#f0dfc0;font-family:inherit;}
+input:focus,select:focus{border-color:rgba(249,115,22,.5);}
+select option{background:#1a1000;}
+label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:3px;}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl th{padding:8px 11px;text-align:left;background:rgba(249,115,22,.05);color:var(--muted);font-weight:700;font-size:10px;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid rgba(249,115,22,.12);}
+.tbl td{padding:8px 11px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:middle;}
+.tbl tr:hover td{background:rgba(249,115,22,.03);}
+.nit{display:flex;align-items:center;gap:8px;padding:7px 11px;cursor:pointer;border-radius:7px;margin:1px 6px;color:rgba(255,255,255,.35);transition:.12s;font-size:12px;font-weight:600;}
+.nit:hover{background:rgba(249,115,22,.08);color:#fff;}
+.nit.on{background:linear-gradient(90deg,rgba(249,115,22,.2),rgba(249,115,22,.06));color:#f97316;border-left:2px solid #f97316;padding-left:9px;}
+.sh{font-size:9px;color:rgba(255,255,255,.16);padding:10px 11px 3px;letter-spacing:1.3px;text-transform:uppercase;font-weight:800;}
+.login-bg{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(249,115,22,.08),transparent),linear-gradient(180deg,#07040000,#100800);}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(8px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal{background:#1a1000;border-radius:16px;padding:22px;max-width:820px;width:100%;max-height:92vh;overflow-y:auto;border:1px solid var(--border);box-shadow:0 32px 80px rgba(0,0,0,.8);}
+.prog{height:5px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:.3s;}
+.kpi{background:var(--bg2);border-radius:11px;border:1px solid var(--border2);padding:14px;cursor:pointer;transition:.15s;}
+.kpi:hover{border-color:rgba(249,115,22,.3);}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(30px);background:#1a1000;color:#f0dfc0;padding:8px 18px;border-radius:22px;font-size:12px;font-weight:600;z-index:999;opacity:0;transition:all .3s;white-space:nowrap;pointer-events:none;border:1px solid var(--border);max-width:90vw;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .3s ease}
+.activo-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.chat-msg{padding:9px 13px;border-radius:10px;font-size:12px;line-height:1.65;max-width:86%;}
+.chat-user{background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.18);color:#f0dfc0;margin-left:auto;}
+.chat-ai{background:rgba(249,115,22,.04);border:1px solid rgba(249,115,22,.12);color:#f0dfc0;}
+</style>
+</head>
+<body>
+
+<div id="pg-login" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(249,115,22,.08),transparent),linear-gradient(180deg,#070400,#100800);">
+<div style="width:100%;max-width:430px;padding:20px;">
+  <div style="text-align:center;margin-bottom:22px;">
+    <div style="font-size:40px;margin-bottom:6px;">⚙️</div>
+    <div style="font-size:22px;font-weight:900;color:#f0dfc0;">CMMS · Mantenimiento 5.0</div>
+    <div style="font-size:10px;color:rgba(249,115,22,.6);letter-spacing:2px;text-transform:uppercase;margin-top:3px;">Agente Mecánico · Predictivo · iAGRI</div>
+  </div>
+  <div style="background:rgba(15,8,0,.92);border:1px solid rgba(249,115,22,.2);border-radius:16px;padding:26px;">
+    <div style="margin-bottom:10px;"><label>Usuario</label><input id="l-u" value="admin@iagri.app"></div>
+    <div style="margin-bottom:10px;"><label>Contraseña</label><input id="l-p" type="password" value="iAGRI2026!"></div>
+    <div style="margin-bottom:14px;"><label>Rol</label>
+      <select id="l-rol">
+        <option value="mecanico">⚙️ Agente Mecánico IA</option>
+        <option value="ingeniero" selected>🔧 Ingeniero Infraestructura</option>
+        <option value="gerente">📊 Gerente Operaciones</option>
+        <option value="tecnico">🛠️ Técnico de Campo</option>
+      </select>
+    </div>
+    <button id="btn-login" style="width:100%;padding:12px;background:linear-gradient(90deg,#c2410c,#f97316);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;">INGRESAR → CMMS</button>
+    <div id="l-err" style="display:none;color:#ef4444;font-size:11px;text-align:center;margin-top:8px;">Credenciales inválidas</div>
+  </div>
+</div>
+</div>
+
+<div id="pg-app" style="display:none;">
+<div class="sb">
+  <div style="padding:11px 10px 8px;border-bottom:1px solid var(--border);">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div style="width:36px;height:36px;border-radius:8px;background:rgba(249,115,22,.2);display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid rgba(249,115,22,.4);">⚙️</div>
+      <div><div style="font-size:13px;font-weight:900;color:#f0dfc0;">Agente Mecánico</div><div style="font-size:8px;color:rgba(249,115,22,.5);letter-spacing:1px;text-transform:uppercase;">CMMS 5.0 · iAGRI</div></div>
+    </div>
+  </div>
+  <nav style="flex:1;padding:4px 0;overflow-y:auto;scrollbar-width:thin;">
+    <div class="sh">Control</div>
+    <div class="nit on" id="nav-dash" onclick="go('dash')"><span>📊</span><span>Dashboard</span></div>
+    <div class="nit" id="nav-activos" onclick="go('activos')"><span>🏭</span><span id="nav-act-lbl">Activos</span></div>
+    <div class="sh">Mantenimiento</div>
+    <div class="nit" id="nav-ots" onclick="go('ots')"><span>🔧</span><span id="nav-ot-lbl">Órdenes de Trabajo</span></div>
+    <div class="nit" id="nav-repuestos" onclick="go('repuestos')"><span>📦</span><span>Repuestos MRO</span></div>
+    <div class="sh">Análisis</div>
+    <div class="nit" id="nav-telemetria" onclick="go('telemetria')"><span>📡</span><span>Telemetría IoT</span></div>
+    <div class="nit" id="nav-mecanico" onclick="go('mecanico')"><span>🤖</span><span>Agente Mecánico IA</span></div>
+  </nav>
+  <div style="padding:8px 10px;border-top:1px solid var(--border);">
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;">
+      <div id="sb-av" style="width:30px;height:30px;border-radius:8px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-size:13px;border:1.5px solid rgba(249,115,22,.3);">🔧</div>
+      <div><div style="color:#f0dfc0;font-size:11px;font-weight:700;" id="sb-name">Ingeniero</div><div style="color:rgba(249,115,22,.6);font-size:9px;text-transform:uppercase;" id="sb-rol">CMMS</div></div>
+    </div>
+    <button onclick="doLogout()" style="width:100%;background:rgba(255,255,255,.03);border:1px solid var(--border2);color:rgba(255,255,255,.3);border-radius:5px;padding:4px;font-size:9px;cursor:pointer;">↩ Salir</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div style="font-size:15px;font-weight:900;color:#f0dfc0;" id="topbar-title">Dashboard CMMS</div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px;">
+      <div id="clock" style="font-size:10px;color:#f97316;font-family:monospace;background:rgba(249,115,22,.07);padding:3px 8px;border-radius:5px;border:1px solid rgba(249,115,22,.15);">--:--</div>
+      <span class="badge b-o" style="font-size:9px;" id="topbar-badge">CMMS</span>
+    </div>
+  </div>
+
+  <div style="padding:16px 22px;" id="content">
+
+    <div id="sec-dash">
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px;" id="dash-kpis"></div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px;">
+        <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">🏭 Mapa de Activos — Estado en Tiempo Real</div><div id="dash-mapa"></div></div>
+        <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">🔧 OTs Activas</div><div id="dash-ots-widget"></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;">
+        <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">⚡ Alertas Predictivas</div><div id="dash-alertas"></div></div>
+        <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">📦 Stock Crítico MRO</div><div id="dash-repuestos"></div></div>
+        <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:10px;">📊 OEE & Disponibilidad</div><div id="dash-oee"></div></div>
+      </div>
+    </div>
+
+    <div id="sec-activos" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;flex-wrap:wrap;gap:8px;">
+        <div><div style="font-size:20px;font-weight:900;color:#f0dfc0;">🏭 Registro de Activos</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">Energía · Agua · IoT · Maquinaria · Condominio</div></div>
+        <div style="display:flex;gap:7px;">
+          <select id="act-filter" onchange="loadActivos()" style="width:140px;font-size:11px;padding:5px 9px;"><option value="">Todas las categorías</option><option>Bomba</option><option>Energia</option><option>IoT</option><option>Maquinaria</option><option>Condominio</option><option>Logistica</option></select>
+          <button class="btn btn-o btn-sm" onclick="showModalActivo()">+ Activo</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;" id="activos-grid"></div>
+    </div>
+
+    <div id="sec-ots" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;flex-wrap:wrap;gap:8px;">
+        <div><div style="font-size:20px;font-weight:900;color:#f0dfc0;">🔧 Órdenes de Trabajo</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">Predictivo · Preventivo · Correctivo · Emergencia</div></div>
+        <button class="btn btn-o btn-sm" onclick="showModalOT()">+ Nueva OT</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;" id="ots-summary"></div>
+      <div class="card" style="padding:0;overflow:hidden;"><table class="tbl"><thead><tr><th>Código</th><th>Activo</th><th>Tipo</th><th>Título</th><th>Técnico</th><th>Prioridad</th><th>Estado</th><th>Costo</th><th>Downtime</th><th></th></tr></thead><tbody id="ots-tbody"></tbody></table></div>
+    </div>
+
+    <div id="sec-repuestos" style="display:none;">
+      <div style="font-size:20px;font-weight:900;color:#f0dfc0;margin-bottom:4px;">📦 Inventario MRO</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Stock crítico · Punto de reorden · Órdenes automáticas</div>
+      <div class="card" style="padding:0;overflow:hidden;"><table class="tbl"><thead><tr><th>Código</th><th>Repuesto</th><th>Para</th><th>Stock</th><th>Mín.</th><th>Reorden en</th><th>Costo Unit.</th><th>Proveedor</th><th>Lead Time</th><th>Estado</th></tr></thead><tbody id="rep-tbody"></tbody></table></div>
+    </div>
+
+    <div id="sec-telemetria" style="display:none;">
+      <div style="font-size:20px;font-weight:900;color:#f0dfc0;margin-bottom:4px;">📡 Telemetría IoT de Activos</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Consumo · Vibración · Temperatura · RUL estimado</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;" id="telem-grid"></div>
+    </div>
+
+    <div id="sec-mecanico" style="display:none;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;height:calc(100vh - 140px);">
+        <div class="card" style="display:flex;flex-direction:column;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border2);">
+            <div style="width:40px;height:40px;border-radius:8px;background:rgba(249,115,22,.2);display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid rgba(249,115,22,.4);">🤖</div>
+            <div><div style="font-size:13px;font-weight:900;color:#f0dfc0;">Agente Mecánico — CMMS 5.0</div><div style="font-size:10px;color:#22c55e;">● Monitoreando 10 activos · Análisis predictivo activo</div></div>
+          </div>
+          <div id="chat-messages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px;scrollbar-width:thin;"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <input id="chat-input" type="text" placeholder="Consulta al Agente Mecánico..." onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="btn btn-o" onclick="sendChat()" id="chat-btn" style="padding:8px 14px;">→</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;" id="chat-quick"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">Estado Infraestructura</div><div id="mec-infra"></div></div>
+          <div class="card" style="flex:1;"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">Gantt Mantenimiento Sugerido</div><div id="mec-gantt"></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<div id="modal-bg" style="display:none;" class="modal-bg">
+  <div class="modal"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div style="font-size:15px;font-weight:900;color:#f0dfc0;" id="modal-title">Modal</div><button onclick="closeModal()" style="background:rgba(255,255,255,.06);border:none;border-radius:6px;padding:5px 9px;cursor:pointer;color:#94a3b8;font-size:14px;">✕</button></div><div id="modal-content"></div></div>
+</div>
+<div id="toast"></div>
+
+<script>
+var SURL='https://crfghwtfqaplzsmwylxe.supabase.co';
+var SKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNyZmdod3RmcWFwbHpzbXd5bHhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzMjc1MjksImV4cCI6MjA5MDkwMzUyOX0.WUNkTqU93H92nohb_Idqhu8nV1JblFvVRk6Lf_PJw64';
+var db=null;
+(function(){try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SURL,SKEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});}catch(e){}})();
+function dbQ(fn){if(!db)return Promise.resolve({data:null,error:'offline'});try{return fn(db);}catch(e){return Promise.resolve({data:null,error:String(e)});}}
+function v(id){var e=document.getElementById(id);return e?e.value:'';}
+function _n(id){var n=parseFloat(v(id));return isNaN(n)?null:n;}
+
+var SIM_ACTIVOS=[
+  {activo_id:'act-001',codigo:'ACT-001',nombre:'Bomba Principal Alejandría',categoria:'Bomba',ubicacion_desc:'Sala Bombas Norte',ultima_revision:'2026-04-01',proxima_revision:'2026-04-16',horas_operacion:8760,estado:'Operativo',criticidad:'Alta',consumo_nominal:5.5,consumo_actual:5.6,alerta_activa:false,costo_reemplazo:12000},
+  {activo_id:'act-002',codigo:'ACT-002',nombre:'Bomba Backup Alejandría',categoria:'Bomba',ubicacion_desc:'Sala Bombas Norte',ultima_revision:'2026-04-01',proxima_revision:'2026-04-16',horas_operacion:2100,estado:'Alerta',criticidad:'Alta',consumo_nominal:5.5,consumo_actual:6.3,alerta_activa:true,costo_reemplazo:12000},
+  {activo_id:'act-003',codigo:'ACT-003',nombre:'Panel Solar Array Norte',categoria:'Energia',ubicacion_desc:'Techo Norte',ultima_revision:'2026-04-10',proxima_revision:'2026-04-24',horas_operacion:17520,estado:'Operativo',criticidad:'Alta',consumo_nominal:18.0,consumo_actual:17.2,alerta_activa:false,costo_reemplazo:45000},
+  {activo_id:'act-004',codigo:'ACT-004',nombre:'Generador Diesel 50kVA',categoria:'Energia',ubicacion_desc:'Cuarto Técnico',ultima_revision:'2026-03-15',proxima_revision:'2026-04-14',horas_operacion:1250,estado:'Operativo',criticidad:'Alta',consumo_nominal:36.0,consumo_actual:35.8,alerta_activa:false,costo_reemplazo:28000},
+  {activo_id:'act-005',codigo:'ACT-005',nombre:'Sistema CCTV 24 cámaras',categoria:'IoT',ubicacion_desc:'Perimetro General',ultima_revision:'2026-03-20',proxima_revision:'2026-04-19',horas_operacion:14600,estado:'Alerta',criticidad:'Media',consumo_nominal:0.8,consumo_actual:0.8,alerta_activa:true,costo_reemplazo:8500},
+  {activo_id:'act-006',codigo:'ACT-006',nombre:'Red Sensores AGROSENSe 47 nodos',categoria:'IoT',ubicacion_desc:'Red General 78Ha',ultima_revision:'2026-04-15',proxima_revision:'2026-04-22',horas_operacion:10950,estado:'Operativo',criticidad:'Alta',consumo_nominal:0.15,consumo_actual:0.14,alerta_activa:false,costo_reemplazo:18000},
+  {activo_id:'act-007',codigo:'ACT-007',nombre:'Túnel Frío Planta 40T',categoria:'Maquinaria',ubicacion_desc:'Planta Agroindustrial',ultima_revision:'2026-04-05',proxima_revision:'2026-05-05',horas_operacion:8760,estado:'Operativo',criticidad:'Alta',consumo_nominal:22.0,consumo_actual:21.8,alerta_activa:false,costo_reemplazo:35000},
+  {activo_id:'act-008',codigo:'ACT-008',nombre:'Mezcladora Fertisalca',categoria:'Maquinaria',ubicacion_desc:'Planta Fertisalca',ultima_revision:'2026-02-01',proxima_revision:'2026-04-01',horas_operacion:4380,estado:'Reparando',criticidad:'Alta',consumo_nominal:7.5,consumo_actual:8.4,alerta_activa:true,costo_reemplazo:22000},
+  {activo_id:'act-009',codigo:'ACT-009',nombre:'Vehículo 4x4 Supervisión',categoria:'Logistica',ubicacion_desc:'Garaje Central',ultima_revision:'2026-01-15',proxima_revision:'2026-04-15',horas_operacion:52000,estado:'Operativo',criticidad:'Media',consumo_nominal:0,consumo_actual:0,alerta_activa:false,costo_reemplazo:32000},
+  {activo_id:'act-010',codigo:'ACT-010',nombre:'Sistema Fertirriego NFT INV-01..12',categoria:'Bomba',ubicacion_desc:'Sala Fertirriego',ultima_revision:'2026-03-15',proxima_revision:'2026-04-14',horas_operacion:7300,estado:'Operativo',criticidad:'Alta',consumo_nominal:2.2,consumo_actual:2.3,alerta_activa:false,costo_reemplazo:18500}
+];
+var SIM_OTS=[
+  {ot_id:'ot-001',codigo:'OT-2026-001',activo_id:'act-002',tipo:'Predictivo',prioridad:'Critica',titulo:'Revisión rodamientos bomba backup',tecnico_nombre:'Pedro Mecánico',aprobado_ingeniero:true,aprobado_gerente:true,estado:'EnEjecucion',fecha_solicitud:'2026-04-17',fecha_programada:'2026-04-18',costo_materiales:250,costo_mano_obra:120,costo_total:370,downtime_horas:4},
+  {ot_id:'ot-002',codigo:'OT-2026-002',activo_id:'act-005',tipo:'Correctivo',prioridad:'Alta',titulo:'Cámara CCTV sector este sin señal',tecnico_nombre:'Juan Técnico',aprobado_ingeniero:true,aprobado_gerente:false,estado:'Pendiente',fecha_solicitud:'2026-04-18',fecha_programada:'2026-04-19',costo_materiales:180,costo_mano_obra:80,costo_total:260,downtime_horas:2},
+  {ot_id:'ot-003',codigo:'OT-2026-003',activo_id:'act-008',tipo:'Correctivo',prioridad:'Alta',titulo:'Mezcladora Fertisalca — ruido motor',tecnico_nombre:'Marco Técnico',aprobado_ingeniero:true,aprobado_gerente:true,estado:'EnEjecucion',fecha_solicitud:'2026-04-15',fecha_programada:'2026-04-16',costo_materiales:850,costo_mano_obra:200,costo_total:1050,downtime_horas:48},
+  {ot_id:'ot-004',codigo:'OT-2026-004',activo_id:'act-003',tipo:'Preventivo',prioridad:'Normal',titulo:'Limpieza quincenal paneles solares',tecnico_nombre:'Cuadrilla Manto',aprobado_ingeniero:true,aprobado_gerente:false,estado:'Pendiente',fecha_solicitud:'2026-04-18',fecha_programada:'2026-04-24',costo_materiales:0,costo_mano_obra:60,costo_total:60,downtime_horas:1},
+  {ot_id:'ot-005',codigo:'OT-2026-005',activo_id:'act-010',tipo:'Preventivo',prioridad:'Normal',titulo:'Revisión mensual fertirriego NFT',tecnico_nombre:'Pedro Técnico',aprobado_ingeniero:false,aprobado_gerente:false,estado:'Pendiente',fecha_solicitud:'2026-04-18',fecha_programada:'2026-04-22',costo_materiales:120,costo_mano_obra:90,costo_total:210,downtime_horas:2}
+];
+var SIM_REP=[
+  {codigo:'REP-001',nombre:'Rodamiento FAG 6205-2RS',categoria_activo:'Bomba',stock_actual:3,stock_minimo:2,punto_reorden:3,costo_unitario:45.00,proveedor:'Rodamientos SV',lead_time_dias:3,critico:true},
+  {codigo:'REP-002',nombre:'Fusible NH 100A',categoria_activo:'Energia',stock_actual:8,stock_minimo:4,punto_reorden:5,costo_unitario:12.50,proveedor:'Eléctrica SV',lead_time_dias:2,critico:true},
+  {codigo:'REP-003',nombre:'Sensor Humedad SHT40',categoria_activo:'IoT',stock_actual:6,stock_minimo:3,punto_reorden:4,costo_unitario:35.00,proveedor:'TechIoT SV',lead_time_dias:7,critico:true},
+  {codigo:'REP-004',nombre:'Correa V A-48',categoria_activo:'Maquinaria',stock_actual:4,stock_minimo:2,punto_reorden:3,costo_unitario:18.00,proveedor:'Industrial SV',lead_time_dias:4,critico:false},
+  {codigo:'REP-005',nombre:'Filtro Osmosis 5 micras',categoria_activo:'Bomba',stock_actual:5,stock_minimo:3,punto_reorden:4,costo_unitario:28.00,proveedor:'Agua Pura SV',lead_time_dias:5,critico:true},
+  {codigo:'REP-006',nombre:'Cable Ethernet Cat6 50m',categoria_activo:'IoT',stock_actual:2,stock_minimo:2,punto_reorden:2,costo_unitario:22.00,proveedor:'TechIoT SV',lead_time_dias:3,critico:false}
+];
+var me=null, ACTIVOS=[], OTS=[], REP=[];
+
+function doLogin(){
+  try{
+    var u=v('l-u').trim(),p=v('l-p').trim(),rol=v('l-rol');
+    var ok=(u==='admin@iagri.app'&&p==='iAGRI2026!')||(u==='admin@agrosense.co'&&p==='agro2026');
+    if(!ok){var e=document.getElementById('l-err');if(e)e.style.display='block';return;}
+    var names={mecanico:'Agente Mecánico IA',ingeniero:'Ingeniero Infraestructura',gerente:'Gerente Operaciones',tecnico:'Técnico de Campo'};
+    me={rol:rol,nombre:names[rol]||'Usuario'};
+    var el=function(id){return document.getElementById(id);};
+    if(el('sb-av'))el('sb-av').textContent={mecanico:'🤖',ingeniero:'🔧',gerente:'📊',tecnico:'🛠️'}[rol]||'🔧';
+    if(el('sb-name'))el('sb-name').textContent=me.nombre.split(' ')[0];
+    if(el('sb-rol'))el('sb-rol').textContent=rol.toUpperCase();
+    if(el('pg-login'))el('pg-login').style.display='none';
+    if(el('pg-app'))el('pg-app').style.display='block';
+    initApp();
+  }catch(e){console.error(e);var l=document.getElementById('pg-login'),a=document.getElementById('pg-app');if(l)l.style.display='none';if(a)a.style.display='block';ACTIVOS=SIM_ACTIVOS;OTS=SIM_OTS;REP=SIM_REP;go('dash');}
+}
+document.getElementById('btn-login').onclick=doLogin;
+document.addEventListener('keydown',function(e){var pg=document.getElementById('pg-login');if(e.key==='Enter'&&pg&&pg.style.display!=='none')doLogin();});
+function doLogout(){me=null;document.getElementById('pg-app').style.display='none';document.getElementById('pg-login').style.display='flex';}
+setInterval(function(){var e=document.getElementById('clock');if(e)e.textContent=new Date().toLocaleString('es-SV',{hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'2-digit'});},1000);
+
+var SECS=['dash','activos','ots','repuestos','telemetria','mecanico'];
+var TITLES={dash:'Dashboard CMMS',activos:'Activos',ots:'Órdenes de Trabajo',repuestos:'Inventario MRO',telemetria:'Telemetría IoT',mecanico:'Agente Mecánico IA'};
+var LOADERS={dash:loadDash,activos:loadActivos,ots:loadOTs,repuestos:loadRepuestos,telemetria:loadTelemetria,mecanico:loadMecanico};
+function go(sec){SECS.forEach(function(s){var e=document.getElementById('sec-'+s);if(e)e.style.display=s===sec?'block':'none';});SECS.forEach(function(s){var n=document.getElementById('nav-'+s);if(n)n.classList.toggle('on',s===sec);});var tt=document.getElementById('topbar-title');if(tt)tt.textContent=TITLES[sec]||sec;if(LOADERS[sec])try{LOADERS[sec]();}catch(er){console.error(er);}}
+function closeModal(){document.getElementById('modal-bg').style.display='none';}
+function openModal(t,h){document.getElementById('modal-title').textContent=t;document.getElementById('modal-content').innerHTML=h;document.getElementById('modal-bg').style.display='flex';}
+var _t;function toast(msg,c){var e=document.getElementById('toast');e.textContent=msg;e.style.borderColor=c?c+'80':'var(--border)';e.style.opacity='1';e.style.transform='translateX(-50%) translateY(0)';clearTimeout(_t);_t=setTimeout(function(){e.style.opacity='0';e.style.transform='translateX(-50%) translateY(30px)';},3200);}
+function fmtM(n){if(!n&&n!==0)return '0';n=parseFloat(n);if(isNaN(n))return '0';if(Math.abs(n)>=1000)return (n/1000).toFixed(1)+'K';return n.toFixed(0);}
+function aName(id){var a=ACTIVOS.find(function(x){return x.activo_id===id;});return a?a.nombre:'—';}
+function stateColor(s){return {Operativo:'#22c55e',Alerta:'#fbbf24',Reparando:'#f97316',Fuera_Servicio:'#ef4444',Critico:'#ef4444'}[s]||'#6b4a1a';}
+function catIcon(c){return {Bomba:'💧',Energia:'⚡',IoT:'📡',Maquinaria:'⚙️',Condominio:'🏗️',Logistica:'🚛'}[c]||'🔧';}
+
+async function initApp(){
+  ACTIVOS=SIM_ACTIVOS;OTS=SIM_OTS;REP=SIM_REP;
+  go('dash');
+  if(db){
+    try{var r=await dbQ(function(d){return d.from('manto_activos').select('*').order('codigo');});if(r&&r.data&&r.data.length)ACTIVOS=r.data;}catch(e){}
+    try{var r2=await dbQ(function(d){return d.from('manto_ots').select('*').order('created_at',{ascending:false});});if(r2&&r2.data&&r2.data.length)OTS=r2.data;}catch(e){}
+    try{var r3=await dbQ(function(d){return d.from('manto_repuestos').select('*');});if(r3&&r3.data&&r3.data.length)REP=r3.data;}catch(e){}
+    try{loadDash();}catch(e){}
+  }
+  document.getElementById('nav-act-lbl').textContent='Activos ('+ACTIVOS.length+')';
+  document.getElementById('nav-ot-lbl').textContent='OTs ('+OTS.filter(function(o){return o.estado!=='Completada';}).length+' abiertas)';
+}
+
+function loadDash(){
+  var operativos=ACTIVOS.filter(function(a){return a.estado==='Operativo';}).length;
+  var alertas=ACTIVOS.filter(function(a){return a.alerta_activa;}).length;
+  var enRep=ACTIVOS.filter(function(a){return a.estado==='Reparando';}).length;
+  var otsAbiertas=OTS.filter(function(o){return o.estado!=='Completada'&&o.estado!=='Cancelada';}).length;
+  var costoOTs=OTS.reduce(function(a,o){return a+o.costo_total;},0);
+  var downtime=OTS.reduce(function(a,o){return a+o.downtime_horas;},0);
+  var oee=Math.round((operativos/ACTIVOS.length)*100);
+  var KPIS=[
+    {icon:'✅',label:'Operativos',val:operativos+'/'+ACTIVOS.length,color:'#22c55e',sec:'activos'},
+    {icon:'⚠️',label:'Con Alertas',val:alertas,color:alertas>0?'#fbbf24':'#22c55e',sec:'activos'},
+    {icon:'🔧',label:'En Reparación',val:enRep,color:enRep>0?'#f97316':'#22c55e',sec:'activos'},
+    {icon:'📋',label:'OTs Abiertas',val:otsAbiertas,color:'#3b82f6',sec:'ots'},
+    {icon:'💰',label:'Costo Manto',val:'$'+fmtM(costoOTs),color:'#f97316',sec:'ots'},
+    {icon:'📊',label:'OEE / Disponib.',val:oee+'%',color:oee>=90?'#22c55e':oee>=75?'#fbbf24':'#ef4444',sec:'activos'}
+  ];
+  document.getElementById('dash-kpis').innerHTML=KPIS.map(function(k){return '<div class="kpi" onclick="go(\''+k.sec+'\')" style="border-left:3px solid '+k.color+'"><div style="font-size:18px;">'+k.icon+'</div><div style="font-size:9px;font-weight:700;color:var(--muted);margin:2px 0;text-transform:uppercase;">'+k.label+'</div><div style="font-size:17px;font-weight:900;color:'+k.color+';">'+k.val+'</div></div>';}).join('');
+
+  var cats=['Bomba','Energia','IoT','Maquinaria','Condominio','Logistica'];
+  document.getElementById('dash-mapa').innerHTML='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">'
+    +cats.map(function(cat){
+      var catActivos=ACTIVOS.filter(function(a){return a.categoria===cat;});
+      var catOk=catActivos.filter(function(a){return a.estado==='Operativo';}).length;
+      var catAlert=catActivos.filter(function(a){return a.alerta_activa;}).length;
+      var c=catAlert>0?'#fbbf24':catOk===catActivos.length?'#22c55e':'#f97316';
+      return '<div style="background:'+c+'10;border:1px solid '+c+'30;border-radius:8px;padding:10px;text-align:center;cursor:pointer;" onclick="go(\'activos\')">'
+        +'<div style="font-size:20px;">'+catIcon(cat)+'</div>'
+        +'<div style="font-size:11px;font-weight:700;color:#f0dfc0;margin:4px 0;">'+cat+'</div>'
+        +'<div style="font-size:9px;color:var(--muted);">'+catOk+'/'+catActivos.length+' OK</div>'
+        +(catAlert>0?'<div style="font-size:9px;color:#fbbf24;animation:pulse .8s infinite;">⚠️ '+catAlert+' alerta</div>':'')
+        +'</div>';
+    }).join('')+'</div>';
+
+  document.getElementById('dash-ots-widget').innerHTML=OTS.filter(function(o){return o.estado==='EnEjecucion'||o.estado==='Pendiente';}).slice(0,4).map(function(o){
+    var c=o.prioridad==='Critica'?'#ef4444':o.prioridad==='Alta'?'#fbbf24':'#3b82f6';
+    var tc=o.tipo==='Predictivo'?'#f97316':o.tipo==='Preventivo'?'#3b82f6':o.tipo==='Correctivo'?'#ef4444':'#ef4444';
+    return '<div style="padding:6px 0;border-bottom:1px solid var(--border2);">'
+      +'<div style="font-size:11px;font-weight:700;color:#f0dfc0;">'+o.codigo+'</div>'
+      +'<div style="font-size:10px;color:var(--muted);">'+o.titulo.substring(0,35)+'</div>'
+      +'<div style="display:flex;gap:4px;margin-top:3px;">'
+      +'<span class="badge" style="font-size:8px;color:'+tc+';background:'+tc+'12;border:1px solid '+tc+'25;">'+o.tipo+'</span>'
+      +'<span class="badge" style="font-size:8px;color:'+c+';background:'+c+'12;border:1px solid '+c+'25;">'+o.prioridad+'</span>'
+      +'</div></div>';
+  }).join('');
+
+  document.getElementById('dash-alertas').innerHTML=ACTIVOS.filter(function(a){return a.alerta_activa;}).map(function(a){
+    var desv=a.consumo_actual&&a.consumo_nominal?((a.consumo_actual-a.consumo_nominal)/a.consumo_nominal*100).toFixed(1):0;
+    return '<div style="padding:6px 0;border-bottom:1px solid var(--border2);display:flex;align-items:center;gap:7px;">'
+      +'<div style="width:8px;height:8px;border-radius:50%;background:#fbbf24;animation:pulse .8s infinite;flex-shrink:0;"></div>'
+      +'<div><div style="font-size:11px;font-weight:700;color:#f0dfc0;">'+a.nombre.substring(0,30)+'</div>'
+      +'<div style="font-size:9px;color:var(--muted);">Consumo +'+desv+'% sobre nominal</div></div>'
+      +'</div>';
+  }).join('');
+
+  var repCrit=REP.filter(function(r){return r.stock_actual<=r.punto_reorden;});
+  document.getElementById('dash-repuestos').innerHTML=repCrit.length?repCrit.map(function(r){
+    var c=r.stock_actual<=r.stock_minimo?'#ef4444':'#fbbf24';
+    return '<div style="padding:5px 0;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center;">'
+      +'<div style="font-size:11px;color:#f0dfc0;">'+r.nombre.substring(0,25)+'</div>'
+      +'<span class="badge" style="font-size:8px;color:'+c+';background:'+c+'12;border:1px solid '+c+'25;">Stock: '+r.stock_actual+'</span>'
+      +'</div>';
+  }).join(''):'<div style="text-align:center;padding:16px;color:var(--muted);font-size:11px;">✅ Stock OK</div>';
+
+  document.getElementById('dash-oee').innerHTML='<div style="text-align:center;padding:6px 0;">'
+    +'<div style="font-size:36px;font-weight:900;color:'+(oee>=90?'#22c55e':oee>=75?'#fbbf24':'#ef4444')+';">'+oee+'%</div>'
+    +'<div style="font-size:10px;color:var(--muted);margin-top:2px;">OEE / Disponibilidad</div>'
+    +'<div class="prog" style="margin:8px 0;height:8px;"><div class="prog-fill" style="width:'+oee+'%;background:'+(oee>=90?'#22c55e':oee>=75?'#fbbf24':'#ef4444')+';"></div></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:10px;">'
+    +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Downtime Total</div><b style="color:#f97316;">'+downtime+'h</b></div>'
+    +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Costo Reparación</div><b style="color:#f97316;">$'+fmtM(costoOTs)+'</b></div>'
+    +'</div></div>';
+}
+
+function loadActivos(){
+  var fil=v('act-filter');
+  var list=fil?ACTIVOS.filter(function(a){return a.categoria===fil;}):ACTIVOS;
+  document.getElementById('activos-grid').innerHTML=list.map(function(a){
+    var c=stateColor(a.estado);
+    var desv=a.consumo_actual&&a.consumo_nominal?((a.consumo_actual-a.consumo_nominal)/a.consumo_nominal*100).toFixed(1):0;
+    var consColor=Math.abs(parseFloat(desv))>10?'#ef4444':Math.abs(parseFloat(desv))>5?'#fbbf24':'#22c55e';
+    return '<div class="card fade-in" style="border-left:3px solid '+c+';">'
+      +'<div style="display:flex;justify-content:space-between;margin-bottom:8px;">'
+      +'<div style="display:flex;align-items:center;gap:6px;"><span style="font-size:20px;">'+catIcon(a.categoria)+'</span>'
+      +'<span class="badge b-o" style="font-size:8px;">'+a.categoria+'</span></div>'
+      +'<div style="display:flex;gap:4px;align-items:center;">'
+      +(a.alerta_activa?'<div style="width:8px;height:8px;border-radius:50%;background:#fbbf24;animation:pulse .8s infinite;"></div>':'')
+      +'<span class="badge" style="font-size:8px;color:'+c+';background:'+c+'12;border:1px solid '+c+'25;">'+a.estado+'</span>'
+      +'</div></div>'
+      +'<div style="font-size:12px;font-weight:900;color:#f0dfc0;margin-bottom:2px;">'+a.nombre+'</div>'
+      +'<div style="font-size:10px;color:var(--muted);margin-bottom:8px;">'+a.codigo+' · '+a.ubicacion_desc+'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:10px;margin-bottom:8px;">'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Consumo</div><b style="color:'+consColor+';">'+(a.consumo_actual||0)+' kW <span style="font-size:9px;">(+'+desv+'%)</span></b></div>'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Horas Op.</div><b style="color:#f0dfc0;font-family:monospace;">'+(a.horas_operacion||0).toLocaleString()+'h</b></div>'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Criticidad</div><b style="color:'+(a.criticidad==='Alta'?'#ef4444':a.criticidad==='Media'?'#fbbf24':'#22c55e')+';">'+a.criticidad+'</b></div>'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Próximo Manto</div><b style="color:#f0dfc0;">'+(a.proxima_revision||'—')+'</b></div>'
+      +'</div>'
+      +'<div style="font-size:9px;color:var(--muted);">Valor reposición: <b style="color:#f97316;">$'+fmtM(a.costo_reemplazo||0)+'</b></div>'
+      +(a.estado==='Alerta'||a.estado==='Reparando'?'<button class="btn btn-o btn-sm" style="width:100%;margin-top:8px;" onclick="crearOT(\''+a.activo_id+'\',\''+a.nombre+'\')">🔧 Crear OT</button>':'')
+      +'</div>';
+  }).join('');
+}
+
+function crearOT(actId,actNombre){
+  toast('🤖 Agente Mecánico generó OT para: '+actNombre.substring(0,30));
+  var nueva={ot_id:'ot-new-'+Date.now(),codigo:'OT-2026-'+(OTS.length+10),activo_id:actId,tipo:'Predictivo',prioridad:'Alta',titulo:'Diagnóstico: '+actNombre,tecnico_nombre:'Por asignar',aprobado_ingeniero:false,aprobado_gerente:false,estado:'Pendiente',fecha_solicitud:new Date().toISOString().split('T')[0],fecha_programada:new Date().toISOString().split('T')[0],costo_materiales:0,costo_mano_obra:0,costo_total:0,downtime_horas:0};
+  OTS.unshift(nueva);
+  dbQ(function(d){return d.from('manto_ots').insert({codigo:nueva.codigo,activo_id:actId,tipo:'Predictivo',prioridad:'Alta',titulo:nueva.titulo,estado:'Pendiente',fecha_solicitud:nueva.fecha_solicitud,tenant_id:'hidroexpo'});});
+}
+
+function loadOTs(){
+  var pend=OTS.filter(function(o){return o.estado==='Pendiente';}).length;
+  var exec=OTS.filter(function(o){return o.estado==='EnEjecucion';}).length;
+  var cost=OTS.reduce(function(a,o){return a+o.costo_total;},0);
+  var dt=OTS.reduce(function(a,o){return a+o.downtime_horas;},0);
+  document.getElementById('ots-summary').innerHTML=[
+    {l:'Pendientes',v:pend,c:'#fbbf24'},{l:'En Ejecución',v:exec,c:'#f97316'},{l:'Costo Total',v:'$'+fmtM(cost),c:'#3b82f6'},{l:'Downtime Total',v:dt+'h',c:'#ef4444'}
+  ].map(function(k){return '<div class="card" style="text-align:center;"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;margin-bottom:3px;">'+k.l+'</div><div style="font-size:16px;font-weight:900;color:'+k.c+';">'+k.v+'</div></div>';}).join('');
+  document.getElementById('ots-tbody').innerHTML=OTS.map(function(o){
+    var pc=o.prioridad==='Critica'?'b-crit':o.prioridad==='Alta'?'b-warn':'b-gray';
+    var sc=o.estado==='EnEjecucion'?'b-o':o.estado==='Pendiente'?'b-warn':o.estado==='Completada'?'b-ok':'b-gray';
+    var tc=o.tipo==='Predictivo'?'b-o':o.tipo==='Preventivo'?'b-blue':o.tipo==='Emergencia'?'b-crit':'b-warn';
+    return '<tr>'
+      +'<td><span class="mono" style="font-size:10px;color:#f97316;">'+o.codigo+'</span></td>'
+      +'<td style="font-size:10px;color:#f0dfc0;">'+aName(o.activo_id).substring(0,25)+'</td>'
+      +'<td><span class="badge '+tc+'" style="font-size:8px;">'+o.tipo+'</span></td>'
+      +'<td><div style="font-size:11px;font-weight:700;color:#f0dfc0;">'+o.titulo.substring(0,30)+'</div>'
+      +'<div style="font-size:9px;color:var(--muted);">'+(o.tecnico_nombre||'—')+'</div></td>'
+      +'<td style="font-size:10px;color:var(--muted);">'+(o.tecnico_nombre||'—')+'</td>'
+      +'<td><span class="badge '+pc+'" style="font-size:8px;">'+o.prioridad+'</span></td>'
+      +'<td><span class="badge '+sc+'" style="font-size:8px;">'+o.estado+'</span></td>'
+      +'<td class="mono" style="color:#f97316;">$'+fmtM(o.costo_total)+'</td>'
+      +'<td class="mono" style="color:'+( o.downtime_horas>8?'#ef4444':'#fbbf24')+';">'+o.downtime_horas+'h</td>'
+      +'<td><div style="display:flex;gap:3px;">'
+      +(!o.aprobado_ingeniero?'<button class="btn btn-o btn-sm" style="font-size:9px;" onclick="aprobarOT(\''+o.ot_id+'\',\'ingeniero\')">✓ Ing</button>':'')
+      +(o.aprobado_ingeniero&&!o.aprobado_gerente?'<button class="btn btn-g btn-sm" style="font-size:9px;" onclick="aprobarOT(\''+o.ot_id+'\',\'gerente\')">✓ Ger</button>':'')
+      +'</div></td>'
+      +'</tr>';
+  }).join('');
+}
+
+async function aprobarOT(otId, nivel){
+  var o=OTS.find(function(x){return x.ot_id===otId;});if(!o)return;
+  if(nivel==='ingeniero')o.aprobado_ingeniero=true;
+  else{o.aprobado_gerente=true;o.estado='EnEjecucion';}
+  var upd=nivel==='ingeniero'?{aprobado_ingeniero:true}:{aprobado_gerente:true,estado:'EnEjecucion'};
+  await dbQ(function(d){return d.from('manto_ots').update(upd).eq('ot_id',otId);});
+  toast('✅ OT '+o.codigo+' aprobada por '+nivel);loadOTs();
+}
+
+function loadRepuestos(){
+  document.getElementById('rep-tbody').innerHTML=REP.map(function(r){
+    var ok=r.stock_actual>r.punto_reorden;
+    var c=ok?'#22c55e':r.stock_actual<=r.stock_minimo?'#ef4444':'#fbbf24';
+    return '<tr>'
+      +'<td><span class="mono" style="font-size:10px;color:#f97316;">'+r.codigo+'</span></td>'
+      +'<td><div style="font-size:11px;font-weight:700;color:#f0dfc0;">'+r.nombre+'</div>'+(r.critico?'<span class="badge b-crit" style="font-size:8px;">Crítico</span>':'')+'</td>'
+      +'<td style="font-size:10px;color:var(--muted);">'+r.categoria_activo+'</td>'
+      +'<td class="mono" style="font-weight:700;color:'+c+';">'+r.stock_actual+'</td>'
+      +'<td class="mono" style="color:var(--muted);">'+r.stock_minimo+'</td>'
+      +'<td><span class="badge" style="font-size:8px;color:'+c+';background:'+c+'12;border:1px solid '+c+'25;">'+(ok?'OK':'Reordenar')+'</span></td>'
+      +'<td class="mono" style="color:#f0dfc0;">$'+r.costo_unitario.toFixed(2)+'</td>'
+      +'<td style="font-size:10px;color:var(--muted);">'+r.proveedor+'</td>'
+      +'<td class="mono" style="color:var(--muted);">'+r.lead_time_dias+'d</td>'
+      +'<td>'+(!ok?'<button class="btn btn-o btn-sm" onclick="ordenarRepuesto(\''+r.codigo+'\',\''+r.nombre+'\')" style="font-size:9px;">⚡ Ordenar</button>':'')+'</td>'
+      +'</tr>';
+  }).join('');
+}
+
+function ordenarRepuesto(cod,nom){toast('📦 Hermes generó OC urgente para '+nom.substring(0,30),'#f97316');}
+
+function loadTelemetria(){
+  var alertActivos=ACTIVOS.filter(function(a){return a.alerta_activa;});
+  document.getElementById('telem-grid').innerHTML=ACTIVOS.slice(0,6).map(function(a){
+    var c=stateColor(a.estado);
+    var desv=a.consumo_actual&&a.consumo_nominal?((a.consumo_actual-a.consumo_nominal)/a.consumo_nominal*100).toFixed(1):0;
+    var consColor=Math.abs(parseFloat(desv))>10?'#ef4444':Math.abs(parseFloat(desv))>5?'#fbbf24':'#22c55e';
+    var rul=a.consumo_actual>a.consumo_nominal?(8760-(a.consumo_actual-a.consumo_nominal)*a.horas_operacion/100).toFixed(0):null;
+    return '<div class="card fade-in">'
+      +'<div style="display:flex;justify-content:space-between;margin-bottom:8px;">'
+      +'<span class="mono" style="font-size:10px;color:#f97316;">'+a.codigo+'</span>'
+      +'<span class="badge" style="font-size:8px;color:'+c+';background:'+c+'12;border:1px solid '+c+'25;">'+a.estado+'</span>'
+      +'</div>'
+      +'<div style="font-size:11px;font-weight:900;color:#f0dfc0;margin-bottom:8px;">'+a.nombre.substring(0,30)+'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:10px;">'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Consumo Act.</div><b class="mono" style="color:'+consColor+';">'+(a.consumo_actual||0)+' kW</b></div>'
+      +'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;"><div style="color:var(--muted);">Desviación</div><b class="mono" style="color:'+consColor+';">'+(parseFloat(desv)>=0?'+':'')+desv+'%</b></div>'
+      +(rul?'<div style="background:rgba(255,255,255,.03);border-radius:5px;padding:5px;grid-column:span 2;"><div style="color:var(--muted);">RUL estimado</div><b class="mono" style="color:#fbbf24;">~'+parseInt(rul).toLocaleString()+' h restantes</b></div>':'')
+      +'</div>'
+      +(a.alerta_activa?'<div style="margin-top:8px;font-size:10px;color:#fbbf24;animation:pulse .8s infinite;">⚠️ Agente Mecánico recomienda inspección</div>':'')
+      +'</div>';
+  }).join('');
+}
+
+function loadMecanico(){
+  var alertas=ACTIVOS.filter(function(a){return a.alerta_activa;}).length;
+  var otsAbiertas=OTS.filter(function(o){return o.estado!=='Completada';}).length;
+  document.getElementById('mec-infra').innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px;">'
+    +'<div><span style="color:var(--muted);">Activos OK:</span><br><b style="color:#22c55e;">'+ACTIVOS.filter(function(a){return a.estado==='Operativo';}).length+'/'+ACTIVOS.length+'</b></div>'
+    +'<div><span style="color:var(--muted);">Alertas activas:</span><br><b style="color:#fbbf24;">'+alertas+'</b></div>'
+    +'<div><span style="color:var(--muted);">OTs abiertas:</span><br><b style="color:#f97316;">'+otsAbiertas+'</b></div>'
+    +'<div><span style="color:var(--muted);">En Reparación:</span><br><b style="color:#ef4444;">'+ACTIVOS.filter(function(a){return a.estado==='Reparando';}).length+'</b></div>'
+    +'</div>';
+  var nextOTs=OTS.filter(function(o){return o.estado==='Pendiente';}).slice(0,4);
+  document.getElementById('mec-gantt').innerHTML='<div style="font-size:10px;color:var(--muted);margin-bottom:8px;">Próximas ventanas sugeridas:</div>'
+    +nextOTs.map(function(o,i){
+      var tc=o.tipo==='Predictivo'?'#f97316':o.tipo==='Preventivo'?'#3b82f6':'#ef4444';
+      var days=['Hoy','Mañana','En 3d','En 5d'];
+      return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
+        +'<div style="font-size:9px;color:var(--muted);min-width:50px;">'+days[i]+'</div>'
+        +'<div style="flex:1;background:'+tc+'20;border:1px solid '+tc+'40;border-radius:5px;padding:4px 8px;">'
+        +'<div style="font-size:10px;font-weight:700;color:#f0dfc0;">'+o.titulo.substring(0,30)+'</div>'
+        +'<div style="font-size:9px;color:var(--muted);">'+o.downtime_horas+'h downtime · $'+fmtM(o.costo_total)+'</div>'
+        +'</div></div>';
+    }).join('');
+  var msgs=document.getElementById('chat-messages');
+  if(msgs&&msgs.children.length===0){
+    addChatMsg('Sistema online. Soy el **Agente Mecánico**, monitoreo predictivo 24/7 de los '+ACTIVOS.length+' activos críticos de Hidroexpo.\n\nESTADO ACTUAL:\n• '+alertas+' activos con alertas activas\n• '+otsAbiertas+' órdenes de trabajo pendientes\n• OEE actual: '+Math.round((ACTIVOS.filter(function(a){return a.estado==='Operativo';}).length/ACTIVOS.length)*100)+'%\n\n⚠️ **ACT-002** (Bomba Backup) consume 15% sobre lo nominal → rodamientos próximos a falla\n\n¿Qué reviso primero?','ai');
+  }
+  var _qm=[{l:'⚠️ Alertas',q:'Dame análisis completo de todos los activos con alerta activa'},{l:'🔧 OTs críticas',q:'¿Cuáles OTs requieren aprobación urgente del gerente?'},{l:'📊 OEE Global',q:'Analiza el OEE y disponibilidad del parque industrial'},{l:'💧 Bombas',q:'Estado predictivo de todas las bombas de agua'},{l:'⚡ Energía',q:'Análisis del sistema de energía solar y backup'},{l:'📦 Repuestos',q:'¿Qué repuestos críticos hay que ordenar esta semana?'}];
+  document.getElementById('chat-quick').innerHTML=_qm.map(function(t){return '<button class="btn btn-out btn-sm" onclick="quickChat(\''+t.q+'\')">'+t.l+'</button>';}).join('');
+}
+
+function quickChat(q){var inp=document.getElementById('chat-input');if(inp){inp.value=q;sendChat();}}
+
+async function sendChat(){
+  var input=document.getElementById('chat-input');var msg=input.value.trim();if(!msg)return;
+  input.value='';addChatMsg(msg,'user');
+  var btn=document.getElementById('chat-btn');if(btn){btn.disabled=true;btn.textContent='...';}
+  var alertas=ACTIVOS.filter(function(a){return a.alerta_activa;}).length;
+  var sys='Eres el Agente Mecánico de iAGRI, especialista en mantenimiento predictivo y CMMS. Tienes '+ACTIVOS.length+' activos bajo monitoreo, '+alertas+' con alertas activas. La bomba ACT-002 consume 15% sobre nominal (posible falla de rodamientos). La mezcladora Fertisalca ACT-008 está en reparación (motor vibración). OEE actual: '+Math.round((ACTIVOS.filter(function(a){return a.estado==='Operativo';}).length/ACTIVOS.length)*100)+'%. Responde en español, sé técnico y preciso.';
+  try{
+    var r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:700,system:sys,messages:[{role:'user',content:msg}]})});
+    var d=await r.json();addChatMsg(d.content&&d.content[0]&&d.content[0].text?d.content[0].text:'Sin respuesta','ai');
+  }catch(e){
+    var FALL={alerta:'⚠️ **Análisis Activos con Alerta**\n\n**ACT-002 — Bomba Backup** (Crítico)\nConsumo: 6.3kW vs. nominal 5.5kW (+14.5%)\nDiagnóstico: Desgaste de rodamientos FAG 6205-2RS\nRUL estimado: ~180 horas\n**Recomendación**: OT-2026-001 en ejecución. Completar antes de 48h para evitar falla catastrófica en sistema de riego.\n\n**ACT-005 — CCTV** (Media)\n2 cámaras sin señal sector este desde ayer 22:00.\n**Recomendación**: OT-2026-002 pendiente de aprobación gerente.',oee:'📊 **Análisis OEE — Parque Industrial**\n\nDisponibilidad: '+Math.round((ACTIVOS.filter(function(a){return a.estado==='Operativo';}).length/ACTIVOS.length)*100)+'%\nActivos Operativos: '+ACTIVOS.filter(function(a){return a.estado==='Operativo';}).length+'/'+ACTIVOS.length+'\n\n**Impacto financiero estimado**: La mezcladora Fertisalca lleva 48h de downtime → pérdida de producción ~$2,400\n\n**Meta Mecánico**: OEE > 95% · Downtime no planificado < 2%/mes',bomba:'💧 **Estado Predictivo — Bombas de Agua**\n\n**ACT-001** (Principal): Operativa. Consumo +1.8% nominal → normal.\n**ACT-002** (Backup): ⚠️ ALERTA — Consumo +14.5% → rodamientos en riesgo. OT en ejecución.\n**ACT-010** (Fertirriego NFT): Operativa. Revisión preventiva programada 22/04.\n\n**Recomendación**: Tener ACT-002 reparada antes de próxima cosecha (20/04) — es el respaldo crítico.',default:'🤖 **Agente Mecánico — Diagnóstico General**\n\nSistemas críticos operativos: '+ACTIVOS.filter(function(a){return a.estado==='Operativo';}).length+'/'+ACTIVOS.length+'\n\n**Prioridades esta semana**:\n1. Completar OT-001 (Bomba Backup) — crítico para riego\n2. Aprobar OT-003 (Mezcladora) — 48h downtime acumulados\n3. Programar limpieza paneles solares (OT-004)\n4. Ordenar REP-001 Rodamientos (stock en punto de reorden)'};
+    var k=Object.keys(FALL).find(function(k){return msg.toLowerCase().includes(k);});
+    addChatMsg(FALL[k||'default'],'ai');
+  }
+  if(btn){btn.disabled=false;btn.textContent='→';}
+}
+
+function addChatMsg(text,type){
+  var msgs=document.getElementById('chat-messages');
+  var div=document.createElement('div');
+  div.className='chat-msg chat-'+type+' fade-in';
+  if(type==='ai')div.innerHTML='<div style="font-size:9px;color:var(--muted);margin-bottom:3px;">🤖 Agente Mecánico — CMMS 5.0</div>'+text.replace(/\*\*(.*?)\*\*/g,'<b style="color:#f0dfc0;">$1</b>').replace(/\n/g,'<br>');
+  else div.textContent=text;
+  msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;
+}
+
+function showModalActivo(){openModal('🏭 Nuevo Activo','<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label>Nombre *</label><input id="an-nom" placeholder="Nombre del activo"></div><div><label>Categoría</label><select id="an-cat"><option>Bomba</option><option>Energia</option><option>IoT</option><option>Maquinaria</option><option>Condominio</option><option>Logistica</option></select></div><div><label>Ubicación</label><input id="an-ub" placeholder="Sala Bombas, Techo..."></div><div><label>Criticidad</label><select id="an-crit"><option>Alta</option><option>Media</option><option>Baja</option></select></div><div><label>Ciclo Preventivo (días)</label><input id="an-ciclo" type="number" value="30"></div><div><label>Costo Reemplazo $</label><input id="an-costo" type="number" placeholder="0"></div></div><div style="display:flex;gap:8px;margin-top:14px;"><button class="btn btn-o" onclick="saveActivo()">💾 Registrar</button><button class="btn btn-out" onclick="closeModal()">Cancelar</button></div>');}
+function showModalOT(){openModal('🔧 Nueva Orden de Trabajo','<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div style="grid-column:span 2"><label>Título *</label><input id="ot-titulo" placeholder="Descripción de la tarea..."></div><div><label>Tipo</label><select id="ot-tipo"><option>Preventivo</option><option>Predictivo</option><option>Correctivo</option><option>Emergencia</option></select></div><div><label>Prioridad</label><select id="ot-prio"><option>Normal</option><option>Alta</option><option>Critica</option></select></div><div><label>Técnico Asignado</label><input id="ot-tec" placeholder="Nombre del técnico"></div><div><label>Costo Estimado $</label><input id="ot-costo" type="number" placeholder="0"></div></div><div style="display:flex;gap:8px;margin-top:14px;"><button class="btn btn-o" onclick="saveOT()">⚡ Crear OT</button><button class="btn btn-out" onclick="closeModal()">Cancelar</button></div>');}
+
+async function saveActivo(){var nom=v('an-nom');if(!nom){toast('⚠ Nombre requerido','#ef4444');return;}var cod='ACT-'+(ACTIVOS.length+20).toString().padStart(3,'0');var d={codigo:cod,nombre:nom,categoria:v('an-cat'),ubicacion_desc:v('an-ub'),criticidad:v('an-crit'),ciclo_preventivo_dias:_n('an-ciclo')||30,costo_reemplazo:_n('an-costo'),estado:'Operativo',horas_operacion:0,alerta_activa:false,tenant_id:'hidroexpo'};await dbQ(function(db){return db.from('manto_activos').insert(d);});ACTIVOS.push(Object.assign(d,{activo_id:'act-'+Date.now()}));closeModal();toast('✅ Activo '+cod+' registrado');loadActivos();}
+async function saveOT(){var titulo=v('ot-titulo');if(!titulo){toast('⚠ Título requerido','#ef4444');return;}var cod='OT-2026-'+(OTS.length+20).toString().padStart(3,'0');var d={codigo:cod,titulo:titulo,tipo:v('ot-tipo'),prioridad:v('ot-prio'),tecnico_nombre:v('ot-tec')||'Por asignar',estado:'Pendiente',aprobado_ingeniero:false,aprobado_gerente:false,costo_total:_n('ot-costo')||0,costo_materiales:0,costo_mano_obra:0,downtime_horas:0,fecha_solicitud:new Date().toISOString().split('T')[0],tenant_id:'hidroexpo'};await dbQ(function(db){return db.from('manto_ots').insert(d);});OTS.unshift(Object.assign(d,{ot_id:'ot-'+Date.now()}));closeModal();toast('✅ OT '+cod+' creada · Pendiente aprobación ingeniero');loadOTs();}
+</script>
+</body>
+</html>
